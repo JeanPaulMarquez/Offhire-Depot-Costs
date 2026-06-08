@@ -1,0 +1,271 @@
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1923}
+#page{background:linear-gradient(135deg,#0f1923 0%,#1a2d3d 100%);padding:22px;border-radius:var(--border-radius-lg);min-height:100%}
+#header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;padding:0 2px}
+#header-left h1{font-size:28px;font-weight:500;color:#f0f4f8;letter-spacing:-0.01em;font-family:var(--font-sans)}
+#header-left p{font-size:14px;color:#6b8fa8;margin-top:4px}
+#header-right{font-size:13px;color:#4a7090;background:rgba(255,255,255,0.05);border:0.5px solid rgba(255,255,255,0.1);border-radius:20px;padding:5px 14px}
+#wrap{display:flex;height:680px;border-radius:12px;overflow:hidden;border:0.5px solid rgba(255,255,255,0.1);box-shadow:0 8px 32px rgba(0,0,0,0.4)}
+#side{width:50%;min-width:50%;background:#111e2b;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;border-bottom:0.5px solid rgba(255,255,255,0.07)}
+.tab{flex:1;padding:14px 4px;font-size:15px;font-weight:500;text-align:center;cursor:pointer;color:#4a7090;border:none;background:transparent;border-bottom:2px solid transparent;transition:all .15s}
+.tab.on{color:#e0eaf4;border-bottom-color:#3a8fd4}
+.list-header{display:grid;grid-template-columns:1fr 90px 90px;gap:6px;padding:8px 15px;border-bottom:0.5px solid rgba(255,255,255,0.07);margin:0 10px}
+.lh-depot{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#4a7090}
+.lh-cost{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;text-align:right}
+.lh-requested{color:#f5c96a}
+.lh-approved{color:#5dd4a8}
+#dlist{flex:1;overflow-y:auto;padding:8px 10px}
+#dlist::-webkit-scrollbar{width:4px}
+#dlist::-webkit-scrollbar-track{background:transparent}
+#dlist::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+.di{display:grid;grid-template-columns:1fr 90px 90px;gap:6px;align-items:center;padding:11px 14px;border-radius:9px;cursor:pointer;border:0.5px solid transparent;margin-bottom:5px;transition:all .15s}
+.di:hover{background:rgba(255,255,255,0.05);border-color:rgba(255,255,255,0.08)}
+.di.sel{background:rgba(58,143,212,0.15);border-color:rgba(58,143,212,0.35)}
+.di-info{}
+.dn{font-size:13px;font-weight:500;color:#c8dcea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di.sel .dn{color:#7ec8f0}
+.da{font-size:11px;color:#4a7090;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.di.sel .da{color:#3a8fd4}
+.di-cost{text-align:right}
+.cost-val{font-size:14px;font-weight:500}
+.cost-lbl{font-size:10px;color:#4a7090;margin-top:1px}
+.val-requested{color:#f5c96a}
+.val-approved{color:#5dd4a8}
+.val-none{color:#4a7090;font-style:italic;font-size:12px}
+.delta{font-size:10px;font-weight:500;padding:2px 5px;border-radius:4px;margin-top:3px;display:inline-block}
+.delta-under{background:rgba(29,158,117,0.2);color:#5dd4a8}
+.delta-over{background:rgba(216,90,48,0.2);color:#f09b74}
+.delta-even{background:rgba(255,255,255,0.06);color:#6b8fa8}
+.delta-none{background:rgba(255,255,255,0.04);color:#4a7090;font-style:italic}
+#info{padding:15px 18px;border-top:0.5px solid rgba(255,255,255,0.07);background:#0d1820}
+.ilbl{font-size:12px;color:#4a7090;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.igrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mc{background:#111e2b;border:0.5px solid rgba(255,255,255,0.08);border-radius:9px;padding:12px 14px}
+.mc.c-req{border-color:rgba(245,201,106,0.3);background:rgba(245,201,106,0.07)}
+.ml{font-size:11px;color:#4a7090}
+.mv{font-size:24px;font-weight:500;color:#c8dcea;margin-top:3px}
+.mc.c-req .mv{color:#f5c96a}
+.mu{font-size:11px;color:#4a7090;margin-top:2px}
+.least-eff{margin-top:12px;padding-top:12px;border-top:0.5px solid rgba(255,255,255,0.07)}
+.le-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4a7090;margin-bottom:5px}
+.le-value{font-size:14px;font-weight:500;color:#f09b74}
+.le-cost{font-size:12px;color:#4a7090;margin-top:3px}
+.leg{display:flex;gap:16px;margin-top:12px}
+.li{display:flex;align-items:center;gap:6px;font-size:12px;color:#4a7090}
+.ld{width:9px;height:9px;border-radius:50%}
+#mapwrap{flex:1;position:relative}
+#map{width:100%;height:100%}
+#spin{position:absolute;inset:0;background:rgba(15,25,35,0.7);display:none;align-items:center;justify-content:center;font-size:14px;color:#7ec8f0;z-index:9999}
+</style>
+
+<div id="page">
+  <div id="header">
+    <div id="header-left">
+      <h1>Container Offhire Costs</h1>
+      <p>Depot locations, routing & cost overview — Seattle · Oakland</p>
+    </div>
+    <div id="header-right">Live data</div>
+  </div>
+  <div id="wrap">
+    <div id="side">
+      <div id="tabs">
+        <button class="tab on" id="t-sea" onclick="switchPort('seattle')">📍 Seattle</button>
+        <button class="tab" id="t-oak" onclick="switchPort('oakland')">📍 Oakland</button>
+      </div>
+      <div class="list-header">
+        <div class="lh-depot">Depot</div>
+        <div class="lh-cost lh-requested">Requested</div>
+        <div class="lh-cost lh-approved">Approved</div>
+      </div>
+      <div id="dlist"></div>
+      <div id="info">
+        <div class="ilbl">Route summary</div>
+        <div class="igrid">
+          <div class="mc"><div class="ml">Distance</div><div class="mv" id="dv">—</div><div class="mu">miles</div></div>
+          <div class="mc"><div class="ml">Drive time</div><div class="mv" id="tv">—</div><div class="mu">approx.</div></div>
+          <div class="mc c-req"><div class="ml">Avg. Requested</div><div class="mv" id="cv-req">—</div><div class="mu">per container</div></div>
+        </div>
+        <div class="least-eff" id="le-wrap" style="display:none">
+          <div class="le-label">Least Effective Offhiring</div>
+          <div class="le-value" id="le-name">—</div>
+          <div class="le-cost" id="le-cost">—</div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#3a8fd4"></div>Terminal (A)</div>
+          <div class="li"><div class="ld" style="background:#c0623a"></div>Depot (B)</div>
+          <div class="li"><div class="ld" style="background:#1d9e75"></div>Selected</div>
+        </div>
+      </div>
+    </div>
+    <div id="mapwrap">
+      <div id="map"></div>
+      <div id="spin">Calculating route…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const D={
+  seattle:{
+    port:{name:"Terminal 5 — Port of Seattle", lat:47.5765, lng:-122.3485},
+    depots:[
+      {id:"s1", name:"Dry Box Inc.",                       address:"2021 E Marc St, Tacoma, WA 98421",               lat:47.2489, lng:-122.3809, requested:250, approved:75},
+      {id:"s2", name:"Affordable Storage Containers",      address:"1670 Marine View Dr, Tacoma, WA 98422",          lat:47.2812, lng:-122.4107, requested:150, approved:75},
+      {id:"s3", name:"Tahoma Global Logistics",            address:"2920 Taylor Way, Tacoma, WA 98421",              lat:47.2558, lng:-122.3786, requested:150, approved:75},
+      {id:"s4", name:"Conglobal Industries - A",           address:"1 S Idaho St, Seattle, WA 98134",               lat:47.5826, lng:-122.3358, requested:100, approved:75},
+      {id:"s5", name:"Conglobal Industries - B",           address:"4601 Diagonal Ave S, Seattle, WA 98124",        lat:47.5391, lng:-122.3481, requested:100, approved:75},
+    ]
+  },
+  oakland:{
+    port:{name:"Oakland Intl. Container Terminal", lat:37.7946, lng:-122.3081},
+    depots:[
+      {id:"o1", name:"Conexwest - Lathrop",                address:"17140 S Harlan Rd, Lathrop, CA 95330",           lat:37.8197, lng:-121.2836, requested:600, approved:null},
+      {id:"o2", name:"Nealway Specialized Transport",      address:"28818 Corral Hollow Dr, Tracy, CA 95377",        lat:37.7131, lng:-121.4801, requested:600, approved:null},
+      {id:"o3", name:"Transport Products Unlimited",       address:"225 Bennett Ave, Vallejo, CA 94590",             lat:38.0760, lng:-122.2477, requested:450, approved:null},
+      {id:"o4", name:"Conglobal Industries - Wilbur",      address:"3201 Wilbur Ave, Antioch, CA 94509",             lat:38.0049, lng:-121.7966, requested:500, approved:200},
+      {id:"o5", name:"United Intermodal",                  address:"1195 Middle Harbor Rd, Oakland, CA 94607",       lat:37.8013, lng:-122.3197, requested:200, approved:200},
+      {id:"o6", name:"Fast Lane Intermodal",               address:"850 92nd Ave, Oakland, CA 94603",                lat:37.7380, lng:-122.1760, requested:200, approved:200},
+      {id:"o7", name:"Conglobal Industries - Burma",       address:"189 Burma Rd, Oakland, CA 94607",                lat:37.8058, lng:-122.3151, requested:200, approved:200},
+      {id:"o8", name:"Lummid, LLC",                        address:"9832 Gould St, Oakland, CA 94603",               lat:37.7415, lng:-122.1795, requested:150, approved:150},
+    ]
+  }
+};
+
+// Sort by requested cost high → low
+Object.keys(D).forEach(p=>{
+  D[p].depots.sort((a,b)=>b.requested-a.requested);
+});
+
+function fmtDelta(req, app){
+  if(app===null) return {label:'No approval',cls:'delta-none'};
+  const diff=req-app;
+  if(diff===0) return {label:'=',cls:'delta-even'};
+  if(diff>0)   return {label:`-$${diff}`,cls:'delta-under'};
+  return {label:`+$${Math.abs(diff)}`,cls:'delta-over'};
+}
+
+let map,curPort='seattle',selId=null,routeL=null,dMarkers={},pMarker=null;
+
+function mkIcon(type){
+  const c=type==='port'?'#3a8fd4':type==='sel'?'#1d9e75':'#c0623a';
+  const s=type==='port'?16:12;
+  return L.divIcon({html:`<div style="width:${s}px;height:${s}px;border-radius:50%;background:${c};border:2.5px solid #0f1923;box-shadow:0 0 0 1.5px ${c}"></div>`,className:'',iconAnchor:[s/2,s/2],iconSize:[s,s]});
+}
+
+function initMap(){
+  map=L.map('map',{zoomControl:true,attributionControl:true});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+  renderPort();
+}
+
+function renderPort(){
+  if(pMarker) map.removeLayer(pMarker);
+  Object.values(dMarkers).forEach(m=>map.removeLayer(m));
+  dMarkers={};
+  if(routeL){map.removeLayer(routeL);routeL=null;}
+  selId=null;
+  document.getElementById('dv').textContent='—';
+  document.getElementById('tv').textContent='—';
+  document.getElementById('cv-req').textContent='—';
+  document.getElementById('le-wrap').style.display='none';
+
+  const pd=D[curPort];
+  pMarker=L.marker([pd.port.lat,pd.port.lng],{icon:mkIcon('port'),zIndexOffset:1000})
+    .bindTooltip(pd.port.name,{direction:'top'}).addTo(map);
+
+  pd.depots.forEach(d=>{
+    const appStr=d.approved!==null?`$${d.approved}`:'None';
+    const m=L.marker([d.lat,d.lng],{icon:mkIcon('depot')})
+      .bindTooltip(`${d.name}<br>Requested: $${d.requested} · Approved: ${appStr}`,{direction:'top'})
+      .on('click',()=>selDepot(d.id)).addTo(map);
+    dMarkers[d.id]=m;
+  });
+
+  const pts=[[pd.port.lat,pd.port.lng],...pd.depots.map(d=>[d.lat,d.lng])];
+  map.fitBounds(pts,{padding:[40,40]});
+  renderList();
+}
+
+function renderList(){
+  const el=document.getElementById('dlist');
+  el.innerHTML='';
+
+  D[curPort].depots.forEach(d=>{
+    const dlt=fmtDelta(d.requested, d.approved);
+    const appDisplay=d.approved!==null
+      ? `<div class="cost-val val-approved">$${d.approved}</div><div class="cost-lbl">approved</div><div class="delta ${dlt.cls}">${dlt.label}</div>`
+      : `<div class="cost-val val-none">None</div><div class="cost-lbl">approved</div><div class="delta ${dlt.cls}">${dlt.label}</div>`;
+    const div=document.createElement('div');
+    div.className='di'+(selId===d.id?' sel':'');
+    div.id='di-'+d.id;
+    div.innerHTML=`
+      <div class="di-info">
+        <div class="dn">${d.name}</div>
+        <div class="da">${d.address}</div>
+      </div>
+      <div class="di-cost">
+        <div class="cost-val val-requested">$${d.requested}</div>
+        <div class="cost-lbl">requested</div>
+      </div>
+      <div class="di-cost">${appDisplay}</div>`;
+    div.onclick=()=>selDepot(d.id);
+    el.appendChild(div);
+  });
+
+  const priciest=D[curPort].depots.reduce((a,b)=>a.requested>b.requested?a:b);
+  document.getElementById('le-name').textContent=priciest.name;
+  const appStr=priciest.approved!==null?`$${priciest.approved} approved`:'No approval yet';
+  document.getElementById('le-cost').textContent=`$${priciest.requested} requested · ${appStr}`;
+  document.getElementById('le-wrap').style.display='block';
+}
+
+async function selDepot(id){
+  selId=id;
+  renderList();
+  Object.entries(dMarkers).forEach(([did,m])=>m.setIcon(mkIcon(did===id?'sel':'depot')));
+  if(routeL){map.removeLayer(routeL);routeL=null;}
+  document.getElementById('dv').textContent='…';
+  document.getElementById('tv').textContent='…';
+  document.getElementById('spin').style.display='flex';
+
+  const depot=D[curPort].depots.find(d=>d.id===id);
+  const port=D[curPort].port;
+  document.getElementById('cv-req').textContent='$'+depot.requested;
+
+  try{
+    const url=`https://router.project-osrm.org/route/v1/driving/${port.lng},${port.lat};${depot.lng},${depot.lat}?overview=full&geometries=geojson`;
+    const r=await fetch(url);
+    const data=await r.json();
+    const route=data.routes[0];
+    const coords=route.geometry.coordinates.map(c=>[c[1],c[0]]);
+    routeL=L.polyline(coords,{color:'#3a8fd4',weight:3.5,opacity:.85,dashArray:'8,5'}).addTo(map);
+    const mi=(route.distance/1609.34).toFixed(1);
+    const tot=Math.round(route.duration/60);
+    const h=Math.floor(tot/60),m=tot%60;
+    document.getElementById('dv').textContent=mi;
+    document.getElementById('tv').textContent=h>0?`${h}h ${m}m`:`${tot}m`;
+    map.fitBounds([[port.lat,port.lng],[depot.lat,depot.lng],...coords],{padding:[50,50]});
+  }catch(e){
+    const dlat=depot.lat-port.lat,dlng=depot.lng-port.lng;
+    const mi=((Math.sqrt(dlat*dlat+dlng*dlng)*111)*0.621371).toFixed(1);
+    document.getElementById('dv').textContent=mi;
+    document.getElementById('tv').textContent='—';
+    routeL=L.polyline([[port.lat,port.lng],[depot.lat,depot.lng]],{color:'#3a8fd4',weight:2,dashArray:'6,5',opacity:.7}).addTo(map);
+  }
+  document.getElementById('spin').style.display='none';
+}
+
+function switchPort(p){
+  curPort=p;
+  document.getElementById('t-sea').classList.toggle('on',p==='seattle');
+  document.getElementById('t-oak').classList.toggle('on',p==='oakland');
+  renderPort();
+}
+window.switchPort=switchPort;
+setTimeout(initMap,200);
+</script>
